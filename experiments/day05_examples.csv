@@ -1,0 +1,3 @@
+example_id,question,expected_answer,source_document,page_number,owner_validation
+EX-06,At what time does the Panjab University MCA third-semester examination begin on 8 December 2026?,9:30 AM,20261109101738-mca1352026pdf.pdf,1,pending
+EX-07,What is the first-installment tuition fee for MCA third-semester evening students at Panjab University for 2026–27?,INR 94215,Ongoing Fee Notice 2026-27.pdf,1,pending
