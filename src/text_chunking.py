@@ -1,4 +1,5 @@
 
+import re
 import json
 from pathlib import Path
 from collections import Counter
@@ -13,6 +14,7 @@ CHUNK_OVERLAP = 200
 
 chunks = []
 skipped_pages = 0
+skipped_chunks = 0
 
 
 def split_text(text, chunk_size, overlap):
@@ -47,6 +49,15 @@ for document in documents:
 
     text = document["text"].strip()
 
+    # Normalize excessive horizontal whitespace
+    text = re.sub(r"[ \t]+", " ", text)
+
+    # Normalize excessive blank lines
+    text = re.sub(r"\n{3,}", "\n\n", text)
+
+    # Remove leading and trailing whitespace
+    text = text.strip()
+
     if not text:
         skipped_pages += 1
         continue
@@ -58,6 +69,11 @@ for document in documents:
     )
 
     for index, chunk_text in enumerate(page_chunks, start=1):
+
+        # Skip whitespace-only chunks
+        if not chunk_text.strip():
+            skipped_chunks += 1
+            continue
 
         chunks.append({
             "chunk_id": f"CHUNK-{len(chunks) + 1:04d}",
@@ -91,6 +107,7 @@ print("Chunk size:", CHUNK_SIZE)
 print("Chunk overlap:", CHUNK_OVERLAP)
 print("Total page records:", len(documents))
 print("Pages skipped:", skipped_pages)
+print("Whitespace chunks skipped:", skipped_chunks)
 print("Total chunks generated:", len(chunks))
 
 if chunks:
