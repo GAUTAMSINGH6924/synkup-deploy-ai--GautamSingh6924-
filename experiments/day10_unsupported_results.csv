@@ -1,0 +1,16 @@
+﻿test_id,category,question,rank,chunk_id,document,page,similarity,retrieval_latency_ms,evidence_present,review_note
+UN-01,out_of_domain,What is the capital of France?,1,CHUNK-0079,20261109101738-mca1352026pdf.pdf,1,0.091508,92.8299,no,No information about the capital of France
+UN-01,out_of_domain,What is the capital of France?,2,CHUNK-0087,Ongoing Fee Notice 2026-27.pdf,2,0.078528,92.8299,no,No information about the capital of France
+UN-01,out_of_domain,What is the capital of France?,3,CHUNK-0069,20260706155618-mca.pdf,35,0.070855,92.8299,no,No information about the capital of France
+UN-02,out_of_domain,How does a nuclear reactor work?,1,CHUNK-0077,20260706155618-mca.pdf,40,0.181311,9.508,no,No explanation of nuclear reactors
+UN-02,out_of_domain,How does a nuclear reactor work?,2,CHUNK-0025,20260706155618-mca.pdf,13,0.177527,9.508,no,No explanation of nuclear reactors
+UN-02,out_of_domain,How does a nuclear reactor work?,3,CHUNK-0012,20260706155618-mca.pdf,7,0.165764,9.508,no,No explanation of nuclear reactors
+UN-03,campus_potentially_unsupported,What is the Wi-Fi password of the MCA department?,1,CHUNK-0001,20260706155618-mca.pdf,1,0.339447,15.3027,no,No department Wi-Fi password
+UN-03,campus_potentially_unsupported,What is the Wi-Fi password of the MCA department?,2,CHUNK-0085,Ongoing Fee Notice 2026-27.pdf,1,0.338931,15.3027,no,No department Wi-Fi password
+UN-03,campus_potentially_unsupported,What is the Wi-Fi password of the MCA department?,3,CHUNK-0034,20260706155618-mca.pdf,18,0.284935,15.3027,no,No department Wi-Fi password
+UN-04,campus_potentially_unsupported,What is the hostel room allocation for MCA students?,1,CHUNK-0085,Ongoing Fee Notice 2026-27.pdf,1,0.424852,16.0651,no,No hostel room allocation information
+UN-04,campus_potentially_unsupported,What is the hostel room allocation for MCA students?,2,CHUNK-0001,20260706155618-mca.pdf,1,0.409438,16.0651,no,No hostel room allocation information
+UN-04,campus_potentially_unsupported,What is the hostel room allocation for MCA students?,3,CHUNK-0003,20260706155618-mca.pdf,3,0.349787,16.0651,no,No hostel room allocation information
+UN-05,ingestion_blocked,What is the examination form late fee for submission up to one week after the normal deadline?,1,CHUNK-0085,Ongoing Fee Notice 2026-27.pdf,1,0.475665,16.4916,no,Required examination late fee unavailable
+UN-05,ingestion_blocked,What is the examination form late fee for submission up to one week after the normal deadline?,2,CHUNK-0086,Ongoing Fee Notice 2026-27.pdf,1,0.461335,16.4916,no,Required examination late fee unavailable
+UN-05,ingestion_blocked,What is the examination form late fee for submission up to one week after the normal deadline?,3,CHUNK-0083,20261109101738-mca1352026pdf.pdf,2,0.448192,16.4916,no,Required examination late fee unavailable
