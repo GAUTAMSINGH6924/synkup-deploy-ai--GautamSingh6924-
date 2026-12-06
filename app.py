@@ -26,6 +26,7 @@ if str(SRC) not in sys.path:
 # Import existing RAG backend
 
 from rag_pipeline import RAGPipeline
+from upload_ui import render_upload_panel, clear_uploaded_document
 
 
 # ============================================================
@@ -102,9 +103,12 @@ if chunk_count == 0:
 # SESSION STATE
 # ============================================================
 
-if "messages" not in st.session_state:
-
-    st.session_state.messages = []
+if "university_messages" not in st.session_state:
+    st.session_state.university_messages = []
+if "upload_messages" not in st.session_state:
+    st.session_state.upload_messages = []
+if "chat_upload_identity" not in st.session_state:
+    st.session_state.chat_upload_identity = None
 
 
 # ============================================================
@@ -123,6 +127,30 @@ with st.sidebar:
 
     st.divider()
 
+    st.header("Document Collection")
+    collection = st.radio(
+        "Choose document collection",
+        ["University documents", "Uploaded PDF"]
+    )
+    uploaded_index = None
+    if collection == "Uploaded PDF":
+        uploaded_index = render_upload_panel(pipeline)
+        identity = st.session_state.get("uploaded_file_identity")
+        if identity != st.session_state.chat_upload_identity or uploaded_index is None:
+            st.session_state.upload_messages = []
+            st.session_state.chat_upload_identity = identity
+        messages = st.session_state.upload_messages
+        document_count = 1 if uploaded_index is not None else 0
+        chunk_count = len(uploaded_index.metadata) if uploaded_index is not None else 0
+    else:
+        # Drop uploaded content when leaving upload mode.
+        clear_uploaded_document()
+        st.session_state.upload_messages = []
+        st.session_state.chat_upload_identity = None
+        messages = st.session_state.university_messages
+
+    ready = collection == "University documents" or uploaded_index is not None
+    st.divider()
     st.header("System Configuration")
 
     st.write(
@@ -151,7 +179,7 @@ with st.sidebar:
 
         top_k = 1
 
-        st.caption("Retrieval Top-K: 1")
+        st.caption("Retrieval Top-K: 1" if ready else "Process a PDF to enable retrieval.")
 
     debug_mode = st.checkbox(
         "Enable debug mode",
@@ -181,7 +209,7 @@ with st.sidebar:
         use_container_width=True
     ):
 
-        st.session_state.messages = []
+        messages.clear()
 
         st.rerun()
 
@@ -295,6 +323,7 @@ def display_assistant_response(result):
     # Generated answer
 
     st.markdown(result["answer"])
+    st.caption("Collection: " + result.get("document_mode", "university_documents").replace("_", " "))
 
     total_latency = result["total_latency_ms"]
 
@@ -525,9 +554,15 @@ st.title("🎓 Campus AI Document Assistant")
 st.subheader("Panjab University")
 
 st.caption(
-    "Ask questions and receive answers "
-    "supported by university documents."
+    "Ask questions supported by the selected document collection."
 )
+if collection == "Uploaded PDF":
+    if uploaded_index is not None:
+        st.info(f"Active PDF: {uploaded_index.document_info['document']}")
+    else:
+        st.info("Upload, consent and process a PDF to enable questions.")
+else:
+    st.info("Active collection: University documents")
 
 st.divider()
 
@@ -537,42 +572,20 @@ st.divider()
 # ============================================================
 
 with st.chat_message("assistant"):
-
-    st.markdown(
-        "Hello! I am your Campus AI Document Assistant."
-    )
-
-    st.markdown(
-        "You can ask me questions about:"
-    )
-
-    st.markdown(
-        """
-        - Examination schedules
-        - Tuition fees and deadlines
-        - Academic guidelines
-        - Course syllabus
-        - Summer training requirements
-        """
-    )
-
-    st.caption(
-        "Answers are generated using the available "
-        "university document collection."
-    )
-
-    st.caption(
-        "Some documents may not be searchable yet. "
-        "Please verify important information "
-        "against the original university notice."
-    )
+    if collection == "Uploaded PDF":
+        st.markdown("Ask questions about the uploaded PDF only.")
+        st.caption("Retrieved excerpts and your question are sent to Groq when you ask a question. Some pages may require OCR.")
+    else:
+        st.markdown("Hello! I am your Campus AI Document Assistant.")
+        st.markdown("You can ask me about examination schedules, tuition fees, academic guidelines, course syllabus and summer training.")
+        st.caption("Some documents may not be searchable yet. Verify important information against the original university notice.")
 
 
 # ============================================================
 # DISPLAY CHAT HISTORY
 # ============================================================
 
-for message in st.session_state.messages:
+for message in messages:
 
     with st.chat_message(message["role"]):
 
@@ -606,7 +619,9 @@ for message in st.session_state.messages:
 # ============================================================
 
 question = st.chat_input(
-    "Ask a question about university documents..."
+    "Ask a question about the selected documents...",
+    disabled=not ready,
+    key="collection_chat_input"
 )
 
 
@@ -614,7 +629,7 @@ question = st.chat_input(
 # PROCESS NEW QUESTION
 # ============================================================
 
-if question is not None:
+if question is not None and ready:
 
     # --------------------------------------------------------
     # VALIDATE BEFORE STORING OR PROCESSING
@@ -650,7 +665,7 @@ if question is not None:
     # STORE VALID USER MESSAGE
     # --------------------------------------------------------
 
-    st.session_state.messages.append({
+    messages.append({
         "role": "user",
         "content": question
     })
@@ -677,7 +692,8 @@ if question is not None:
 
                 result = pipeline.ask(
                     question,
-                    top_k=top_k
+                    top_k=top_k,
+                    uploaded_index=uploaded_index
                 )
 
         except Exception as error:
@@ -696,7 +712,7 @@ if question is not None:
                     f"Error type: {type(error).__name__}"
                 )
 
-            st.session_state.messages.append({
+            messages.append({
                 "role": "assistant",
                 "content": error_message,
                 "status": "error",
@@ -712,7 +728,7 @@ if question is not None:
 
             # Store successful response
 
-            st.session_state.messages.append({
+            messages.append({
                 "role": "assistant",
                 "content": result["answer"],
                 "status": result["status"],
