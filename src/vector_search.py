@@ -8,9 +8,22 @@ from sentence_transformers import SentenceTransformer
 
 ROOT = Path(__file__).resolve().parent.parent
 
-EMBEDDINGS_FILE = ROOT / "data/processed/embeddings.npy"
-METADATA_FILE = ROOT / "data/processed/embedding_metadata.json"
+LOCAL_INDEX = ROOT / "data" / "processed"
+DEPLOYMENT_INDEX = ROOT / "data" / "deployment"
 
+if all(
+    (LOCAL_INDEX / filename).is_file()
+    for filename in [
+        "embeddings.npy",
+        "embedding_metadata.json"
+    ]
+):
+    INDEX_DIR = LOCAL_INDEX
+else:
+    INDEX_DIR = DEPLOYMENT_INDEX
+
+EMBEDDINGS_FILE = INDEX_DIR / "embeddings.npy"
+METADATA_FILE = INDEX_DIR / "embedding_metadata.json"
 MODEL_NAME = "all-MiniLM-L6-v2"
 
 
