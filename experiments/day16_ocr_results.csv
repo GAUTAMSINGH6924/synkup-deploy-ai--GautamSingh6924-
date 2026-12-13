@@ -1,0 +1,3 @@
+﻿document,page,extraction_status,meaningful_text,policy_text_found,ocr_attempted,ocr_succeeded,indexed_chunks,retrieved_page
+scanned_policy.pdf,1,extracted,True,False,1,1,2,2
+scanned_policy.pdf,2,ocr,True,True,1,1,,

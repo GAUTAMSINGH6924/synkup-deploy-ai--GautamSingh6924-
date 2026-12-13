@@ -1,12 +1,30 @@
 import pymupdf
 from pathlib import Path
+import time
 
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
 MAX_PAGES = 300
+OCR_MIN_MEANINGFUL_CHARS = 30
+OCR_MAX_PAGES = 20
+OCR_MAX_SECONDS = 45
+OCR_DPI = 150
+OCR_LANGUAGE = "eng"
 
 
 class UploadedPDFProcessor:
+
+    def _meaningful_text(self, text):
+        meaningful = sum(character.isalnum() for character in (text or ""))
+        return meaningful
+
+    def _ocr_page(self, page):
+        text_page = page.get_textpage_ocr(
+            language=OCR_LANGUAGE,
+            dpi=OCR_DPI,
+            full=False
+        )
+        return page.get_text("text", textpage=text_page).strip()
 
     def extract(self, file_bytes, filename):
 
@@ -51,20 +69,58 @@ class UploadedPDFProcessor:
                     f"PDF exceeds the {MAX_PAGES}-page limit."
                 )
 
+            ocr_attempted = 0
+            ocr_succeeded = 0
+            ocr_start = time.perf_counter()
+            ocr_time_limit_reached = False
+
             for page_index, page in enumerate(document):
 
                 text = page.get_text(sort=True).strip()
+                extraction_status = "extracted"
+
+                if (
+                    self._meaningful_text(text)
+                    < OCR_MIN_MEANINGFUL_CHARS
+                    and ocr_attempted < OCR_MAX_PAGES
+                ):
+                    elapsed_seconds = time.perf_counter() - ocr_start
+                    if elapsed_seconds >= OCR_MAX_SECONDS:
+                        ocr_time_limit_reached = True
+                        pages.append({
+                            "document": filename,
+                            "page": page_index + 1,
+                            "text": "",
+                            "status": "ocr_timeout"
+                        })
+                        continue
+                    ocr_attempted += 1
+                    try:
+                        ocr_text = self._ocr_page(page)
+                        if self._meaningful_text(ocr_text) >= 5:
+                            text = ocr_text
+                            ocr_succeeded += 1
+                            extraction_status = "ocr"
+                        else:
+                            extraction_status = "ocr_failed"
+                    except Exception:
+                        extraction_status = "ocr_failed"
+
+                if not text or not any(
+                    character.isalnum() for character in text
+                ):
+                    extraction_status = "no_text"
 
                 pages.append({
                     "document": filename,
                     "page": page_index + 1,
                     "text": text,
-                    "status": "extracted" if text else "no_text"
+                    "status": extraction_status
                 })
 
         extracted_pages = sum(
             1 for page in pages
-            if page["status"] == "extracted"
+            if page["status"] in {"extracted", "ocr"}
         )
 
         skipped_pages = total_pages - extracted_pages
@@ -81,6 +137,14 @@ class UploadedPDFProcessor:
             "total_pages": total_pages,
             "extracted_pages": extracted_pages,
             "skipped_pages": skipped_pages,
+            "ocr_attempted": ocr_attempted,
+            "ocr_succeeded": ocr_succeeded,
+            "ocr_elapsed_seconds": round(
+                time.perf_counter() - ocr_start,
+                4
+            ),
+            "ocr_time_limit_seconds": OCR_MAX_SECONDS,
+            "ocr_time_limit_reached": ocr_time_limit_reached,
             "extraction_coverage": round(
                 extracted_pages / total_pages * 100, 2
             ),

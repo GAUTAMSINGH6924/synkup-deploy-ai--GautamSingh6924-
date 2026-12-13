@@ -15,7 +15,7 @@ INPUT_FILES = [
 ]
 
 OUTPUT_FILE = (
-    ROOT / "experiments/day10_retrieval_results.csv"
+    ROOT / "experiments/day20_dense_original_retrieval_results.csv"
 )
 
 # Evidence requirements for each evaluation question

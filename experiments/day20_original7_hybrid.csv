@@ -1,0 +1,8 @@
+﻿example_id,question,retrieval_mode,evidence_available,evidence_rank,evidence_chunk_id,evidence_page,hit_at_1,hit_at_3,hit_at_5,hit_at_10,reciprocal_rank,retrieval_latency_ms,status
+EX-01,When do MCA third-semester theory examinations begin in December 2026?,hybrid,True,11,CHUNK-0079,1,0,0,0,0,0.09090909090909091,25.131,retrieval_success
+EX-02,What is the duration of summer training after MCA second semester?,hybrid,True,1,CHUNK-0052,26,1,1,1,1,1.0,23.1737,retrieval_success
+EX-03,What is the first-installment tuition fee for MCA third-semester morning students for 2026–27?,hybrid,True,1,CHUNK-0085,1,1,1,1,1,1.0,24.8174,retrieval_success
+EX-04,What is the examination form late fee for submission up to one week after the normal deadline under the 2026–27 fee structure?,hybrid,False,,,,0,0,0,0,0.0,28.0089,ingestion_blocked
+EX-05,What is the last date to pay MCA third-semester first-installment tuition fees without a late fee in 2026–27?,hybrid,True,1,CHUNK-0085,1,1,1,1,1,1.0,26.1423,retrieval_success
+EX-06,At what time does the Panjab University MCA third-semester examination begin on 8 December 2026?,hybrid,True,13,CHUNK-0079,1,0,0,0,0,0.07692307692307693,21.0784,retrieval_success
+EX-07,What is the first-installment tuition fee for MCA third-semester evening students at Panjab University for 2026–27?,hybrid,True,1,CHUNK-0085,1,1,1,1,1,1.0,29.911,retrieval_success

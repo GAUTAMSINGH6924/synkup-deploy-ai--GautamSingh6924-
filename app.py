@@ -1,4 +1,5 @@
 import sys
+import time
 from pathlib import Path
 
 import streamlit as st
@@ -26,6 +27,7 @@ if str(SRC) not in sys.path:
 
 from rag_pipeline import RAGPipeline
 from upload_ui import render_upload_panel, clear_uploaded_document
+from feedback import initialize_feedback_state, record_feedback, feedback_csv
 
 
 # ============================================================
@@ -108,6 +110,11 @@ if "upload_messages" not in st.session_state:
     st.session_state.upload_messages = []
 if "chat_upload_identity" not in st.session_state:
     st.session_state.chat_upload_identity = None
+if "anonymous_query_count" not in st.session_state:
+    st.session_state.anonymous_query_count = 0
+if "last_query_timestamp" not in st.session_state:
+    st.session_state.last_query_timestamp = 0.0
+initialize_feedback_state(st.session_state)
 
 
 # ============================================================
@@ -180,6 +187,13 @@ with st.sidebar:
 
         st.caption("Retrieval Top-K: 1" if ready else "Process a PDF to enable retrieval.")
 
+    retrieval_mode = st.radio(
+        "Retrieval method",
+        ["dense", "hybrid"],
+        index=0,
+        help="Dense uses embeddings only. Hybrid combines embeddings with BM25 lexical ranking."
+    )
+
     debug_mode = st.checkbox(
         "Enable debug mode",
         value=False
@@ -209,8 +223,19 @@ with st.sidebar:
     ):
 
         messages.clear()
+        st.session_state.anonymous_query_count = 0
+        st.session_state.last_query_timestamp = 0.0
 
         st.rerun()
+
+    if st.session_state.anonymous_feedback:
+        st.download_button(
+            "Export anonymous feedback",
+            data=feedback_csv(st.session_state),
+            file_name="anonymous_feedback_session.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
 
     st.divider()
 
@@ -378,6 +403,66 @@ def display_assistant_response(result):
             "for this question."
         )
 
+    # --------------------------------------------------------
+    # ANONYMOUS SESSION FEEDBACK
+    # --------------------------------------------------------
+
+    response_id = result.get("response_id")
+    if response_id:
+        existing = next(
+            (
+                item for item in st.session_state.anonymous_feedback
+                if item["response_id"] == response_id
+            ),
+            None
+        )
+        with st.expander("Feedback", expanded=False):
+            st.caption(
+                "Session-only and anonymous. Do not include personal or sensitive details."
+            )
+            with st.form(key=f"feedback_{response_id}", clear_on_submit=False):
+                helpful = st.radio(
+                    "Helpful",
+                    ["Yes", "No"],
+                    horizontal=True,
+                    index=0 if not existing or existing["helpful"] == "Yes" else 1
+                )
+                answer_correct = st.radio(
+                    "Does the answer appear correct?",
+                    ["Yes", "No", "Unsure"],
+                    horizontal=True,
+                    index=(
+                        ["Yes", "No", "Unsure"].index(existing["answer_correct"])
+                        if existing else 2
+                    )
+                )
+                citation_useful = st.radio(
+                    "Was the citation useful?",
+                    ["Yes", "No", "Not applicable"],
+                    horizontal=True,
+                    index=(
+                        ["Yes", "No", "Not applicable"].index(existing["citation_useful"])
+                        if existing else 2
+                    )
+                )
+                comments = st.text_area(
+                    "Optional comments",
+                    value=existing["comments"] if existing else "",
+                    max_chars=500
+                )
+                submitted = st.form_submit_button("Save feedback")
+                if submitted:
+                    record_feedback(
+                        st.session_state,
+                        response_id,
+                        helpful,
+                        answer_correct,
+                        citation_useful,
+                        comments,
+                        result.get("document_mode", "university_documents")
+                    )
+                    st.success("Saved for this session only.")
+
 
     # --------------------------------------------------------
     # PERFORMANCE DETAILS
@@ -489,6 +574,9 @@ def display_assistant_response(result):
 
         st.caption(
             f"Top-K: {result['top_k']}"
+        )
+        st.caption(
+            f"Retrieval mode: {result.get('retrieval_mode', 'dense')}"
         )
 
         st.caption(
@@ -634,6 +722,18 @@ if question is not None and ready:
     # VALIDATE BEFORE STORING OR PROCESSING
     # --------------------------------------------------------
 
+    if st.session_state.anonymous_query_count >= 20:
+        st.warning(
+            "This session has reached 20 questions. "
+            "Clear the conversation to start another session."
+        )
+        st.stop()
+
+    elapsed = time.time() - st.session_state.last_query_timestamp
+    if elapsed < 2.0:
+        st.warning("Please wait a moment before sending another question.")
+        st.stop()
+
     try:
 
         question = validate_question(question)
@@ -688,11 +788,14 @@ if question is not None and ready:
             with st.spinner(
                 "Searching documents and generating answer..."
             ):
+                st.session_state.anonymous_query_count += 1
+                st.session_state.last_query_timestamp = time.time()
 
                 result = pipeline.ask(
                     question,
                     top_k=top_k,
-                    uploaded_index=uploaded_index
+                    uploaded_index=uploaded_index,
+                    retrieval_mode=retrieval_mode
                 )
 
         except Exception as error:

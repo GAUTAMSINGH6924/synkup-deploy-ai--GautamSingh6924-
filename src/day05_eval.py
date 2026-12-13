@@ -14,7 +14,7 @@ MODEL = "openai/gpt-oss-120b"
 ROOT = Path(__file__).resolve().parent.parent
 
 INPUT_FILE = ROOT / "experiments" / "day05_examples.csv"
-OUTPUT_FILE = ROOT / "experiments" / "day05_results.csv"
+OUTPUT_FILE = ROOT / "experiments" / "day20_day05_regression_results.csv"
 
 results = []
 

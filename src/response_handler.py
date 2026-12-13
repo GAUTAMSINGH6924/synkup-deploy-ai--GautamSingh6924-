@@ -1,5 +1,6 @@
 
 import re
+from console_utf8 import configure_utf8_console
 
 
 ABSTENTION_MESSAGE = (
@@ -97,6 +98,7 @@ class ResponseHandler:
 
 
 if __name__ == "__main__":
+    configure_utf8_console()
 
     handler = ResponseHandler()
 

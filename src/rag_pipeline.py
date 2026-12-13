@@ -1,4 +1,5 @@
 import time
+import uuid
 
 from vector_search import VectorSearch
 from context_builder import ContextBuilder
@@ -38,7 +39,7 @@ class RAGPipeline:
         return uploaded_index
 
 
-    def ask(self, question, top_k=3, uploaded_index=None):
+    def ask(self, question, top_k=3, uploaded_index=None, retrieval_mode="dense"):
 
         question = question.strip()
 
@@ -69,7 +70,8 @@ class RAGPipeline:
 
         retrieval_response = search_engine.search(
             question,
-            top_k=top_k
+            top_k=top_k,
+            retrieval_mode=retrieval_mode
         )
 
         # Build document context
@@ -110,6 +112,7 @@ class RAGPipeline:
         ) * 1000
 
         return {
+            "response_id": uuid.uuid4().hex[:12],
             "question": question,
             "answer": validation["answer"],
             "raw_answer": validation["raw_answer"],
@@ -128,6 +131,7 @@ class RAGPipeline:
 
             "top_k": retrieval_response["top_k"],
             "requested_top_k": top_k,
+            "retrieval_mode": retrieval_mode,
 
             "sources": context_response["sources"],
             "source_count": context_response["source_count"],

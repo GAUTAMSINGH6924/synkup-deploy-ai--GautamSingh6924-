@@ -1,0 +1,15 @@
+﻿document,question,question_type,expected_answer_fragment,retrieval_mode,status,top_chunk_id,top_page,top_similarity,document_isolated,retrieval_latency_ms
+Programming.pdf,What does a list comprehension do?,direct,creates a list,dense,answer_evidence_present,UPLOAD-0001,1,0.582205,True,11.9668
+Programming.pdf,What does a list comprehension do?,direct,creates a list,hybrid,answer_evidence_present,UPLOAD-0001,1,0.582205,True,12.2155
+Programming.pdf,Explain the result of the square example.,explanation,"[0, 1, 4, 9, 16]",dense,answer_evidence_present,UPLOAD-0001,1,0.331298,True,11.8611
+Programming.pdf,Explain the result of the square example.,explanation,"[0, 1, 4, 9, 16]",hybrid,answer_evidence_present,UPLOAD-0001,1,0.331298,True,9.87
+Programming.pdf,What is the remote-work approval period?,unsupported,,dense,abstention_context_verified,UPLOAD-0001,1,-0.006952,True,12.3867
+Programming.pdf,What is the remote-work approval period?,unsupported,,hybrid,abstention_context_verified,UPLOAD-0001,1,-0.006952,True,10.8944
+GeneralScience.pdf,Which structures perform photosynthesis?,direct,chloroplasts,dense,answer_evidence_present,UPLOAD-0001,1,0.666342,True,11.232
+GeneralScience.pdf,Which structures perform photosynthesis?,direct,chloroplasts,hybrid,answer_evidence_present,UPLOAD-0001,1,0.666342,True,11.8086
+GeneralScience.pdf,Explain the inputs and outputs of photosynthesis.,explanation,carbon dioxide and water,dense,answer_evidence_present,UPLOAD-0001,1,0.683492,True,12.7375
+GeneralScience.pdf,Explain the inputs and outputs of photosynthesis.,explanation,carbon dioxide and water,hybrid,answer_evidence_present,UPLOAD-0001,1,0.683492,True,11.2372
+CompanyPolicy.pdf,Which remote days are allowed?,direct,Tuesdays and Thursdays,dense,answer_evidence_present,UPLOAD-0001,1,0.612305,True,11.8511
+CompanyPolicy.pdf,Which remote days are allowed?,direct,Tuesdays and Thursdays,hybrid,answer_evidence_present,UPLOAD-0001,1,0.612305,True,12.7394
+CompanyPolicy.pdf,How much advance notice is required?,direct,two working days,dense,answer_evidence_present,UPLOAD-0001,1,0.201995,True,12.8575
+CompanyPolicy.pdf,How much advance notice is required?,direct,two working days,hybrid,answer_evidence_present,UPLOAD-0001,1,0.201995,True,12.853

@@ -1,6 +1,7 @@
 
 import time
 import numpy as np
+from hybrid_retrieval import BM25Index, reciprocal_rank_fusion
 
 from uploaded_pdf import UploadedPDFProcessor
 from uploaded_chunking import UploadedDocumentChunker
@@ -77,6 +78,7 @@ class UploadedDocumentIndex:
             })
 
         self.validate_index(embeddings, metadata)
+        self.bm25 = BM25Index(metadata)
 
         self.embeddings = embeddings
         self.metadata = metadata
@@ -91,6 +93,11 @@ class UploadedDocumentIndex:
             "total_pages": extraction["total_pages"],
             "extracted_pages": extraction["extracted_pages"],
             "skipped_pages": chunk_result["skipped_pages"],
+            "ocr_attempted": extraction["ocr_attempted"],
+            "ocr_succeeded": extraction["ocr_succeeded"],
+            "ocr_elapsed_seconds": extraction["ocr_elapsed_seconds"],
+            "ocr_time_limit_seconds": extraction["ocr_time_limit_seconds"],
+            "ocr_time_limit_reached": extraction["ocr_time_limit_reached"],
             "discarded_chunks": chunk_result["discarded_chunks"],
             "total_chunks": len(metadata),
             "embedding_dimension": embeddings.shape[1],
@@ -153,7 +160,7 @@ class UploadedDocumentIndex:
 
             chunk_ids.add(record["chunk_id"])
         
-    def search(self, query, top_k=3):
+    def search(self, query, top_k=3, retrieval_mode="dense"):
 
         if self.embeddings is None or not self.metadata:
             raise ValueError(
@@ -167,6 +174,8 @@ class UploadedDocumentIndex:
 
         if not isinstance(top_k, int) or top_k < 1:
             raise ValueError("Invalid Top-K value.")
+        if retrieval_mode not in {"dense", "hybrid"}:
+            raise ValueError("Retrieval mode must be dense or hybrid.")
 
         token_count = len(
             self.model.tokenizer(
@@ -200,12 +209,18 @@ class UploadedDocumentIndex:
         if not np.isfinite(similarities).all():
             raise ValueError("Invalid similarity scores.")
 
-        ranked_indices = np.argsort(
-            -similarities,
-            kind="stable"
-        )
-
-        top_indices = ranked_indices[:effective_top_k]
+        dense_indices = np.argsort(-similarities, kind="stable")
+        if retrieval_mode == "hybrid":
+            lexical = self.bm25.search(query, top_k=len(self.metadata))
+            lexical_indices = [index for index, _ in lexical]
+            top_indices, fusion_scores = reciprocal_rank_fusion(
+                dense_indices[:len(self.metadata)],
+                lexical_indices,
+                effective_top_k
+            )
+        else:
+            top_indices = dense_indices[:effective_top_k]
+            fusion_scores = {}
 
         results = []
 
@@ -225,6 +240,11 @@ class UploadedDocumentIndex:
                 "document": record["document"],
                 "page": record["page"],
                 "similarity": float(similarities[index]),
+                "retrieval_mode": retrieval_mode,
+                "rrf_score": (
+                    float(fusion_scores[index])
+                    if index in fusion_scores else None
+                ),
                 "token_count": record["token_count"],
                 "text": record["text"]
             })

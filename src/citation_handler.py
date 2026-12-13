@@ -1,5 +1,6 @@
 
 import re
+from console_utf8 import configure_utf8_console
 
 
 class CitationHandler:
@@ -97,6 +98,7 @@ class CitationHandler:
 
 
 if __name__ == "__main__":
+    configure_utf8_console()
 
     handler = CitationHandler()
 

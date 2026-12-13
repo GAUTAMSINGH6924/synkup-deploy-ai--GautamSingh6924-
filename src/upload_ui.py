@@ -127,7 +127,7 @@ def render_upload_panel(pipeline):
             try:
 
                 with st.spinner(
-                    "Extracting text and generating embeddings..."
+                    "Extracting text, applying OCR where needed, and generating embeddings..."
                 ):
 
                     index = pipeline.create_uploaded_index(
@@ -193,8 +193,19 @@ def render_upload_panel(pipeline):
 
             st.warning(
                 f"{info['skipped_pages']} page(s) "
-                "contained no usable text. "
-                "OCR is not currently supported."
+                "contained no usable text after OCR."
+            )
+
+        if info.get("ocr_attempted", 0) > 0:
+            st.caption(
+                f"OCR attempted on {info['ocr_attempted']} page(s); "
+                f"{info['ocr_succeeded']} succeeded."
+            )
+
+        if info.get("ocr_time_limit_reached"):
+            st.warning(
+                f"OCR stopped after the {info['ocr_time_limit_seconds']}-second "
+                "processing limit; remaining pages were preserved as unextracted."
             )
 
         if st.button(

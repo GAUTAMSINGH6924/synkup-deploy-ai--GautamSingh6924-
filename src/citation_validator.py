@@ -1,6 +1,7 @@
 
 from citation_handler import CitationHandler
 from response_handler import ResponseHandler
+from console_utf8 import configure_utf8_console
 
 
 FALLBACK_MESSAGE = (
@@ -136,6 +137,7 @@ class CitationValidator:
 
 
 if __name__ == "__main__":
+    configure_utf8_console()
 
     validator = CitationValidator()
 

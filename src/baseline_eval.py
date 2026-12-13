@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 INPUT_FILE = ROOT / "examples.csv"
-OUTPUT_FILE = ROOT / "experiments" / "baseline_results.csv"
+OUTPUT_FILE = ROOT / "experiments" / "day20_baseline_api_results.csv"
 
 # Initialise Groq
 api_key = os.getenv("GROQ_API_KEY")

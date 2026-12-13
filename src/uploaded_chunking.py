@@ -34,6 +34,8 @@ class UploadedDocumentChunker:
         chunks = []
         skipped_pages = 0
         discarded_chunks = 0
+        duplicate_chunks = 0
+        seen_normalized = set()
 
         for page in extraction_result["pages"]:
 
@@ -118,21 +120,33 @@ class UploadedDocumentChunker:
                     for char in chunk_text
                 ):
 
-                    chunk_number += 1
+                    normalized = re.sub(
+                        r"\W+",
+                        " ",
+                        chunk_text.lower(),
+                        flags=re.UNICODE
+                    ).strip()
+                    if normalized in seen_normalized:
+                        duplicate_chunks += 1
+                    elif normalized:
+                        seen_normalized.add(normalized)
+                        chunk_number += 1
 
-                    chunks.append({
-                        "chunk_id": (
-                            f"UPLOAD-{len(chunks) + 1:04d}"
-                        ),
-                        "document": page["document"],
-                        "page": page["page"],
-                        "chunk_number": chunk_number,
-                        "character_count": len(chunk_text),
-                        "token_count": token_count,
-                        "token_start": start,
-                        "token_end": end,
-                        "text": chunk_text
-                    })
+                        chunks.append({
+                            "chunk_id": (
+                                f"UPLOAD-{len(chunks) + 1:04d}"
+                            ),
+                            "document": page["document"],
+                            "page": page["page"],
+                            "chunk_number": chunk_number,
+                            "character_count": len(chunk_text),
+                            "token_count": token_count,
+                            "token_start": start,
+                            "token_end": end,
+                            "text": chunk_text
+                        })
+                    else:
+                        discarded_chunks += 1
 
                 else:
 
@@ -157,6 +171,7 @@ class UploadedDocumentChunker:
             "total_chunks": len(chunks),
             "skipped_pages": skipped_pages,
             "discarded_chunks": discarded_chunks,
+            "duplicate_chunks": duplicate_chunks,
             "chunk_size": self.chunk_size,
             "overlap": self.overlap
         }

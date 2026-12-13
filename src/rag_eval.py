@@ -15,7 +15,7 @@ EXAMPLE_FILES = [
 ]
 
 OUTPUT_FILE = (
-    ROOT / "experiments/day11_rag_results.csv"
+    ROOT / "experiments/day20_rag_api_results.csv"
 )
 
 

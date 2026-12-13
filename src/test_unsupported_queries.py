@@ -8,7 +8,7 @@ from vector_search import VectorSearch
 ROOT = Path(__file__).resolve().parent.parent
 
 OUTPUT_FILE = (
-    ROOT / "experiments/day10_unsupported_results.csv"
+    ROOT / "experiments/day20_unsupported_results.csv"
 )
 
 

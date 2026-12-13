@@ -4,6 +4,7 @@ import time
 import numpy as np
 from pathlib import Path
 from sentence_transformers import SentenceTransformer
+from hybrid_retrieval import BM25Index, reciprocal_rank_fusion
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,6 +54,7 @@ class VectorSearch:
         self.model = SentenceTransformer(MODEL_NAME)
 
         self.validate_data()
+        self.bm25 = BM25Index(self.metadata)
 
         print(
             f"Vector search ready: "
@@ -111,7 +113,7 @@ class VectorSearch:
                 raise ValueError("Invalid page number")
 
 
-    def search(self, query, top_k=3):
+    def search(self, query, top_k=3, retrieval_mode="dense"):
 
         query = query.strip()
 
@@ -123,6 +125,8 @@ class VectorSearch:
 
         if not 1 <= top_k <= len(self.metadata):
             raise ValueError("Invalid Top-K value")
+        if retrieval_mode not in {"dense", "hybrid"}:
+            raise ValueError("Retrieval mode must be dense or hybrid")
 
         # Validate query token count
         token_count = len(
@@ -154,17 +158,35 @@ class VectorSearch:
             raise ValueError("Invalid similarity scores")
 
         # Rank and select top K results
-        ranked_indices = np.argsort(
-            -similarities,
-            kind="stable"
-        )
-
-        top_indices = ranked_indices[:top_k]
+        dense_indices = np.argsort(-similarities, kind="stable")
+        if retrieval_mode == "hybrid":
+            lexical = self.bm25.search(query, top_k=len(self.metadata))
+            lexical_indices = [index for index, _ in lexical]
+            top_indices, fusion_scores = reciprocal_rank_fusion(
+                dense_indices[:len(self.metadata)],
+                lexical_indices,
+                top_k
+            )
+        else:
+            top_indices = dense_indices[:top_k]
+            fusion_scores = {}
 
         results = []
+        candidate_indices = []
+        for index in top_indices:
+            index = int(index)
+            record = self.metadata[index]
+            text = record["text"]
+            alphanumeric = sum(
+                character.isalnum()
+                for character in text
+            )
+            if alphanumeric < 5:
+                continue
+            candidate_indices.append(index)
 
         for rank, index in enumerate(
-            top_indices,
+            candidate_indices,
             start=1
         ):
 
@@ -178,6 +200,11 @@ class VectorSearch:
                 "document": record["document"],
                 "page": record["page"],
                 "similarity": float(similarities[index]),
+                "retrieval_mode": retrieval_mode,
+                "rrf_score": (
+                    float(fusion_scores[index])
+                    if index in fusion_scores else None
+                ),
                 "token_count": record["token_count"],
                 "text": record["text"]
             })
